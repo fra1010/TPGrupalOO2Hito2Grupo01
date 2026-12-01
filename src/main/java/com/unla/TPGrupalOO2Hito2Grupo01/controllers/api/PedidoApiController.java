@@ -38,78 +38,96 @@ public class PedidoApiController {
     private final IPedidoService pedidoService;
     private final IUnidadVenta unidadVentaService;
 
-    public PedidoApiController(
-            IPedidoService pedidoService,
-            IUnidadVenta unidadVentaService) {
-
+    public PedidoApiController(IPedidoService pedidoService, IUnidadVenta unidadVentaService)
+    {
         this.pedidoService = pedidoService;
         this.unidadVentaService = unidadVentaService;
     }
 
-    // -----------------------METODO GET PEDIDO (CONSULTAR PEDIDOS)-------------------------------
+    // ----------------------- METODO GET PEDIDO (CONSULTAR PEDIDOS) -------------------------------
 
     @GetMapping
-    @Operation(
-            summary = "Consultar pedidos con filtros",
-            description = "Obtiene pedidos de la unidad de venta filtrando por fecha, numeroPedido y platoId"
-    )
+    @Operation(summary = "Consultar pedidos con filtros", description = "Obtiene pedidos de la unidad de venta " +
+            "filtrando por fecha, numeroPedido y platoId")
     @ApiResponses({
-            @ApiResponse(
-                    responseCode = "200",
-                    description = "Listado de pedidos obtenido",
-                    content = @Content(schema = @Schema(implementation = PedidoRespuestaDTO.class))
-            ),
-            @ApiResponse(
-                    responseCode = "400",
-                    description = "Error al obtener la unidad de venta"
-            )
+            @ApiResponse(responseCode = "200", description = "Listado de pedidos obtenido o mensaje sin resultados",
+                    content = @Content(schema = @Schema(implementation = PedidoRespuestaDTO.class))),
+            @ApiResponse(responseCode = "400", description = "Error al obtener la unidad de venta")
     })
     public ResponseEntity<?> getPedido(
             @Parameter(description = "Fecha del pedido (YYYY-MM-DD)", example = "2026-11-26")
-            @RequestParam(required = false)
-            @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
             @Parameter(description = "Número de pedido", example = "1")
             @RequestParam(required = false) Integer numeroPedido,
-
             @Parameter(description = "ID del plato incluido en el pedido", example = "1")
             @RequestParam(required = false) Integer platoId,
-
-            Authentication authentication) {
-        try {
+            Authentication authentication)
+    {
+        ResponseEntity<?> respuesta;
+        try
+        {
             UnidadVenta unidad = obtenerUnidad(authentication);
-
-            List<Pedido> base;
-            if (numeroPedido != null) {
-                base = numeroPedido > 0
-                        ? pedidoService.buscarPorNumeroYUnidad(
-                        numeroPedido,
-                        unidad.getIdUnidadVenta()
-                ).map(List::of).orElseGet(List::of)
-                        : List.of();
-            } else if (fecha != null) {
-                base = pedidoService.getByUnidadYFecha(
-                        unidad.getIdUnidadVenta(),
-                        fecha
-                );
-            } else {
-                base = pedidoService.getByUnidad(unidad.getIdUnidadVenta());
-            }
+            List<Pedido> base = obtenerPedidosBase(unidad.getIdUnidadVenta(), fecha, numeroPedido);
 
             List<PedidoRespuestaDTO> resultado = base.stream()
                     .filter(p -> fecha == null || fecha.equals(p.getFecha()))
-                    .filter(p -> platoId == null || (p.getItemsPedido() != null && p.getItemsPedido().stream()
-                            .anyMatch(item -> item.getPlato() != null && platoId.equals(item.getPlato().getIdPlato()))))
+                    .filter(p -> platoId == null || contienePlato(p, platoId))
                     .map(PedidoRespuestaDTO::new)
                     .toList();
 
-            return ResponseEntity.ok(resultado);
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("error", ex.getMessage()));
+            if (resultado.isEmpty())
+            {
+                respuesta = ResponseEntity.ok(Map.of("mensaje", "No hay pedidos registrados con los filtros ingresados."));
+            }
+            else
+            {
+                respuesta = ResponseEntity.ok(resultado);
+            }
         }
+        catch (IllegalArgumentException ex)
+        {
+            respuesta = ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+        }
+        return respuesta;
     }
+
+    private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
+    {
+        List<Pedido> pedidos = List.of();
+
+        if (numeroPedido != null)
+        {
+            if (numeroPedido > 0)
+            {
+                pedidos = pedidoService.buscarPorNumeroYUnidad(numeroPedido, idUnidadVenta).map(List::of).orElseGet(List::of);
+            }
+        }
+        else if (fecha != null)
+        {
+            pedidos = pedidoService.getByUnidadYFecha(idUnidadVenta, fecha);
+        }
+        else
+        {
+            pedidos = pedidoService.getByUnidad(idUnidadVenta);
+        }
+
+        return pedidos;
+    }
+
+    private boolean contienePlato(Pedido pedido, Integer platoId)
+    {
+        boolean encontrado = false;
+
+        if (pedido.getItemsPedido() != null)
+        {
+            encontrado = pedido.getItemsPedido().stream().anyMatch(item -> item.getPlato() != null
+                    && platoId.equals(item.getPlato().getIdPlato()));
+        }
+
+        return encontrado;
+    }
+
+    //----------------------------------------------------------------------------------------------------
 
     // -----------------------METODO POST PEDIDO (REGISTRAR PEDIDO)-------------------------------
 
@@ -238,34 +256,34 @@ public class PedidoApiController {
                     )
             )
     })
-    public ResponseEntity<?> deletePedido(
-            @PathVariable Integer idPedido,
-            Authentication authentication) {
 
-        try {
+    public ResponseEntity<?> deletePedido(@PathVariable Integer idPedido, Authentication authentication)
+    {
+        try
+        {
             UnidadVenta unidad = obtenerUnidad(authentication);
             pedidoService.eliminarPedido(idPedido, unidad.getIdUnidadVenta());
 
             return ResponseEntity.noContent().build();
 
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity.status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("error", ex.getMessage()));
+        } catch (IllegalArgumentException ex)
+        {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
         }
     }
 
     private UnidadVenta obtenerUnidad(Authentication authentication)
     {
-        if (authentication == null || authentication.getName() == null) {
+        if (authentication == null || authentication.getName() == null)
+        {
             throw new IllegalArgumentException("No hay un cajero autenticado");
         }
-        UnidadVenta unidad = unidadVentaService
-                .findByCajeroUsername(authentication.getName());
-        if (unidad == null) {
-            throw new IllegalArgumentException(
-                    "El cajero no tiene una unidad de venta asignada"
-            );
+        UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+        if (unidad == null)
+        {
+            throw new IllegalArgumentException("El cajero no tiene una unidad de venta asignada");
         }
         return unidad;
     }
 }
+

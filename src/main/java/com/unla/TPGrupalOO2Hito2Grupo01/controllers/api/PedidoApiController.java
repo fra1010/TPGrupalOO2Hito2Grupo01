@@ -29,15 +29,14 @@ import java.util.Map;
 @RequestMapping("/api/pedidos")
 @PreAuthorize("hasAuthority('CAJERO')")
 @Tag(name = "Pedidos API", description = "Gestión de pedidos")
-public class PedidoApiController {
 
+public class PedidoApiController
+{
     private final IPedidoService pedidoService;
     private final IUnidadVenta unidadVentaService;
 
-    public PedidoApiController(
-            IPedidoService pedidoService,
-            IUnidadVenta unidadVentaService) {
-
+    public PedidoApiController(IPedidoService pedidoService, IUnidadVenta unidadVentaService)
+    {
         this.pedidoService = pedidoService;
         this.unidadVentaService = unidadVentaService;
     }
@@ -79,27 +78,20 @@ public class PedidoApiController {
                     )
             )
     })
-    public ResponseEntity<?> postPedido(
-            @Valid @RequestBody PedidoDTO pedidoDTO,
-            Authentication authentication) {
-
-        try {
-            UnidadVenta unidad = unidadVentaService
-                    .findByCajeroUsername(authentication.getName());
-
+    public ResponseEntity<?> postPedido(@Valid @RequestBody PedidoDTO pedidoDTO, Authentication authentication)
+    {
+        try
+        {
+            UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
             pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
 
-            Pedido pedidoGuardado =
-                    pedidoService.registrarPedido(pedidoDTO, unidad);
+            Pedido pedidoGuardado = pedidoService.registrarPedido(pedidoDTO, unidad);
 
-            return ResponseEntity
-                    .status(HttpStatus.CREATED)
-                    .body(new PedidoRespuestaDTO(pedidoGuardado));
-
-        } catch (IllegalArgumentException ex) {
-            return ResponseEntity
-                    .status(HttpStatus.BAD_REQUEST)
-                    .body(Map.of("error", ex.getMessage()));
+            return ResponseEntity.status(HttpStatus.CREATED).body(new PedidoRespuestaDTO(pedidoGuardado));
+        }
+        catch (IllegalArgumentException ex)
+        {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
         }
     }
 }

@@ -32,8 +32,7 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/pedidos")
 @PreAuthorize("hasAuthority('CAJERO')")
-@Tag(name = "Pedidos API", description = "Gestión de pedidos")
-
+@Tag(name = "Pedidos API", description = "Gestion de pedidos")
 public class PedidoApiController
 {
     private final IPedidoService pedidoService;
@@ -135,7 +134,7 @@ public class PedidoApiController
     {
         try
         {
-            UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+            UnidadVenta unidad = obtenerUnidad(authentication);
             pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
 
             Pedido pedidoGuardado = pedidoService.registrarPedido(pedidoDTO, unidad);
@@ -148,7 +147,56 @@ public class PedidoApiController
         }
     }
 
-    private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
+    // ----------------------- METODO PUT PEDIDO (EDITAR PEDIDO) -------------------------------
+
+    @PutMapping("/{idPedido}")
+    @Operation(summary = "Modificar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pedido modificado correctamente"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Pedido no encontrado"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado"
+            )
+    })
+    public ResponseEntity<?> putPedido(
+            @PathVariable Integer idPedido,
+            @Valid @RequestBody PedidoDTO pedidoDTO,
+            Authentication authentication)
+    {
+        try
+        {
+            UnidadVenta unidad = obtenerUnidad(authentication);
+            pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
+
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(
+                    idPedido,
+                    pedidoDTO,
+                    unidad
+            );
+
+            return ResponseEntity.ok(
+                    new PedidoRespuestaDTO(pedidoActualizado)
+            );
+        }
+        catch (IllegalArgumentException ex)
+        {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+        private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
     {
         List<Pedido> pedidos = List.of();
 
@@ -199,4 +247,3 @@ public class PedidoApiController
         return unidad;
     }
 }
-

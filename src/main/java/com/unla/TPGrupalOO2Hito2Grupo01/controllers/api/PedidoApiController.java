@@ -1,4 +1,4 @@
-package com.unla.TPGrupalOO2Hito2Grupo01.controllers.api;
+﻿package com.unla.TPGrupalOO2Hito2Grupo01.controllers.api;
 
 import com.unla.TPGrupalOO2Hito2Grupo01.dtos.PedidoDTO;
 import com.unla.TPGrupalOO2Hito2Grupo01.dtos.PedidoRespuestaDTO;
@@ -8,18 +8,12 @@ import com.unla.TPGrupalOO2Hito2Grupo01.services.IPedidoService;
 import com.unla.TPGrupalOO2Hito2Grupo01.services.IUnidadVenta;
 
 import io.swagger.v3.oas.annotations.Operation;
-import io.swagger.v3.oas.annotations.Parameter;
-import io.swagger.v3.oas.annotations.media.Content;
-import io.swagger.v3.oas.annotations.media.ExampleObject;
-import io.swagger.v3.oas.annotations.media.Schema;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 
 import jakarta.validation.Valid;
 
-import org.springframework.format.annotation.DateTimeFormat;
-import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
@@ -32,9 +26,9 @@ import java.util.Map;
 @RestController
 @RequestMapping("/api/pedidos")
 @PreAuthorize("hasAuthority('CAJERO')")
-@Tag(name = "Pedidos API", description = "Gestión de pedidos")
-public class PedidoApiController {
-
+@Tag(name = "Pedidos API", description = "Gestion de pedidos")
+public class PedidoApiController
+{
     private final IPedidoService pedidoService;
     private final IUnidadVenta unidadVentaService;
 
@@ -44,50 +38,47 @@ public class PedidoApiController {
         this.unidadVentaService = unidadVentaService;
     }
 
-    // ----------------------- METODO GET PEDIDO (CONSULTAR PEDIDOS) -------------------------------
+    // -----------------------METODO PUT PEDIDO (EDITAR PEDIDO)-------------------------------
 
-    @GetMapping
-    @Operation(summary = "Consultar pedidos con filtros", description = "Obtiene pedidos de la unidad de venta " +
-            "filtrando por fecha, numeroPedido y platoId")
+    @PutMapping("/{idPedido}")
+    @Operation(summary = "Modificar pedido")
     @ApiResponses({
-            @ApiResponse(responseCode = "200", description = "Listado de pedidos obtenido o mensaje sin resultados",
-                    content = @Content(schema = @Schema(implementation = PedidoRespuestaDTO.class))),
-            @ApiResponse(responseCode = "400", description = "Error al obtener la unidad de venta")
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pedido modificado correctamente"),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Pedido no encontrado"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado"
+            )
     })
-    public ResponseEntity<?> getPedido(
-            @Parameter(description = "Fecha del pedido (YYYY-MM-DD)", example = "2026-11-26")
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fecha,
-            @Parameter(description = "Número de pedido", example = "1")
-            @RequestParam(required = false) Integer numeroPedido,
-            @Parameter(description = "ID del plato incluido en el pedido", example = "1")
-            @RequestParam(required = false) Integer platoId,
+
+    public ResponseEntity<?> putPedido(@PathVariable Integer idPedido, @Valid @RequestBody PedidoDTO pedidoDTO,
             Authentication authentication)
     {
         ResponseEntity<?> respuesta;
+
         try
         {
-            UnidadVenta unidad = obtenerUnidad(authentication);
-            List<Pedido> base = obtenerPedidosBase(unidad.getIdUnidadVenta(), fecha, numeroPedido);
+            UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+            pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
 
-            List<PedidoRespuestaDTO> resultado = base.stream()
-                    .filter(p -> fecha == null || fecha.equals(p.getFecha()))
-                    .filter(p -> platoId == null || contienePlato(p, platoId))
-                    .map(PedidoRespuestaDTO::new)
-                    .toList();
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(idPedido, pedidoDTO, unidad);
+            respuesta = ResponseEntity.ok(new PedidoRespuestaDTO(pedidoActualizado));
 
-            if (resultado.isEmpty())
-            {
-                respuesta = ResponseEntity.ok(Map.of("mensaje", "No hay pedidos registrados con los filtros ingresados."));
-            }
-            else
-            {
-                respuesta = ResponseEntity.ok(resultado);
-            }
         }
         catch (IllegalArgumentException ex)
         {
-            respuesta = ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+            respuesta = ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }
+
         return respuesta;
     }
 
@@ -125,6 +116,87 @@ public class PedidoApiController {
         }
 
         return encontrado;
+    // -----------------------METODO PUT PEDIDO (EDITAR PEDIDO)-------------------------------
+
+    @PutMapping("/{idPedido}")
+    @Operation(summary = "Modificar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pedido modificado correctamente"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Pedido no encontrado"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado"
+            )
+    })
+    public ResponseEntity<?> putPedido(
+            @PathVariable Integer idPedido,
+            @Valid @RequestBody PedidoDTO pedidoDTO,
+            Authentication authentication) {
+
+        try {
+            UnidadVenta unidad = obtenerUnidad(authentication);
+            pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
+
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(
+                    idPedido,
+                    pedidoDTO,
+                    unidad
+            );
+
+            return ResponseEntity.ok(
+                    new PedidoRespuestaDTO(pedidoActualizado)
+            );
+
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    // -----------------------METODO DELETE PEDIDO (ELIMINAR PEDIDO)-------------------------------
+
+    @DeleteMapping("/{idPedido}")
+    @Operation(summary = "Eliminar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Pedido eliminado correctamente. La operación no devuelve contenido."
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "No se pudo eliminar el pedido porque los datos son inválidos o el pedido no existe.",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = "{\"error\": \"Mensaje de error\"}"
+                            )
+                    )
+            )
+    })
+
+    public ResponseEntity<?> deletePedido(@PathVariable Integer idPedido, Authentication authentication)
+    {
+        try
+        {
+            UnidadVenta unidad = obtenerUnidad(authentication);
+            pedidoService.eliminarPedido(idPedido, unidad.getIdUnidadVenta());
+
+            return ResponseEntity.noContent().build();
+
+        } catch (IllegalArgumentException ex)
+        {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+        }
     }
 
     private UnidadVenta obtenerUnidad(Authentication authentication)

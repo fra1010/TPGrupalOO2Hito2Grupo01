@@ -34,14 +34,20 @@ public class PedidoApiController
         this.unidadVentaService = unidadVentaService;
     }
 
-    // -----------------------METODO DELETE PEDIDO (ELIMINAR PEDIDO)-------------------------------
+    // ----------------------- METODO DELETE PEDIDO (ELIMINAR PEDIDO) -------------------------------
 
     @DeleteMapping("/{idPedido}")
     @Operation(summary = "Eliminar pedido")
     @ApiResponses({
             @ApiResponse(
-                    responseCode = "204",
-                    description = "Pedido eliminado correctamente. La operacion no devuelve contenido."
+                    responseCode = "200",
+                    description = "Pedido eliminado correctamente.",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = "{\"mensaje\": \"Pedido eliminado correctamente.\"}"
+                            )
+                    )
             ),
             @ApiResponse(
                     responseCode = "400",
@@ -54,8 +60,7 @@ public class PedidoApiController
                     )
             )
     })
-
-    public ResponseEntity<?> deletePedido(@PathVariable Integer idPedido, Authentication authentication)
+    public ResponseEntity<?> deletePedido(@PathVariable("idPedido") Integer idPedido, Authentication authentication)
     {
         ResponseEntity<?> respuesta;
 
@@ -64,8 +69,7 @@ public class PedidoApiController
             UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
             pedidoService.eliminarPedido(idPedido, unidad.getIdUnidadVenta());
 
-            respuesta = ResponseEntity.noContent().build();
-
+            respuesta = ResponseEntity.ok(Map.of("mensaje", "Pedido eliminado correctamente."));
         }
         catch (IllegalArgumentException ex)
         {
@@ -74,4 +78,5 @@ public class PedidoApiController
 
         return respuesta;
     }
+
 }

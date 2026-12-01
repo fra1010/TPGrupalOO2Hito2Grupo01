@@ -1,189 +1,123 @@
-
 /* ==================================
    EPICENTRO GOURMET - SWAGGER UI
    ================================== */
 
-/* Fondo general */
-body {
-    background-color: #f3f5f8;
-}
+body { background-color: #f3f5f8; }
 
-/* Encabezado principal */
-.swagger-ui .topbar {
-    background-color: #263747;
-    padding: 12px 0;
-}
+/* Encabezado */
+.swagger-ui .topbar { background-color: #263747; padding: 12px 0; }
+.swagger-ui .topbar-wrapper img { display: none; }
+.swagger-ui .topbar-wrapper .link::after { content: none; }
 
-.swagger-ui .topbar-wrapper img {
-    display: none;
-}
+.swagger-ui .info .title { color: #263747; font-weight: 700; }
+.swagger-ui .info p,
+.swagger-ui .opblock-description-wrapper,
+.swagger-ui .opblock-body { color: #586575; }
 
-/* Elimina el texto junto al logo de Swagger */
-.swagger-ui .topbar-wrapper .link::after {
-    content: none;
-}
-
-/* ==================================
-   TITULO Y DESCRIPCION
-   ================================== */
-
-.swagger-ui .info .title {
-    color: #263747;
-    font-weight: 700;
-}
-
-.swagger-ui .info p {
-    color: #586575;
-}
-
-/* ==================================
-   BOTONES
-   ================================== */
-
-/* Try it out */
+/* Botones */
 .swagger-ui .btn.try-out__btn {
+    background-color: #b8a078;
     border-color: #b8a078;
-    color: #8c744b;
-    border-radius: 5px;
+    color: #ffffff !important;
+    font-weight: 700;
+    border-radius: 6px;
 }
+.swagger-ui .btn.try-out__btn:hover { background-color: #a38b63; border-color: #a38b63; }
+.swagger-ui .btn.try-out__btn.cancel { background-color: #a35454; border-color: #a35454; }
 
-/* Execute */
-.swagger-ui .btn.execute {
-    background-color: #263747;
-    border-color: #263747;
-    border-radius: 5px;
+.swagger-ui .btn-group {
+    display: flex !important;
+    justify-content: center !important;
+    gap: 16px !important;
+    padding: 16px 0 !important;
 }
-
-.swagger-ui .btn.execute:hover {
-    background-color: #344d63;
+.swagger-ui .btn-group .btn {
+    flex: 0 1 200px !important;
+    padding: 10px 20px !important;
+    border-radius: 6px !important;
+    font-weight: 700 !important;
 }
+.swagger-ui .btn.execute { background-color: #263747; border-color: #263747; }
+.swagger-ui .btn.execute:hover { background-color: #344d63; }
 
-/* ==================================
-   OPERACIONES POST
-   ================================== */
-
-.swagger-ui .opblock.opblock-post {
-    border-color: #c5ae82;
-    background: rgba(197, 174, 130, 0.07);
-    border-radius: 8px;
-}
-
-.swagger-ui .opblock.opblock-post .opblock-summary-method {
-    background-color: #a88d5d;
-}
-
-/* ==================================
-   OPERACIONES GET
-   ================================== */
-
-.swagger-ui .opblock.opblock-get {
-    border-color: #9aabb9;
-    background: rgba(38, 55, 71, 0.035);
-    border-radius: 8px;
-}
-
-.swagger-ui .opblock.opblock-get .opblock-summary-method {
-    background-color: #40566b;
-}
-
-/* ==================================
-   OPERACIONES DELETE
-   ================================== */
-
-.swagger-ui .opblock.opblock-delete {
-    border-color: #bd7777;
-    background: rgba(189, 119, 119, 0.07);
-    border-radius: 8px;
-}
-
-.swagger-ui .opblock.opblock-delete .opblock-summary-method {
-    background-color: #a35454;
-}
-
-
-/* ==================================
-   SEPARACION Y ESTILO DE OPERACIONES
-   ================================== */
+.swagger-ui .btn.authorize { border-color: #b8a078; color: #8c744b; border-radius: 6px; font-weight: 600; }
+.swagger-ui .btn.authorize:hover { background-color: #f5f1e9; }
 
 /* Tarjetas de operaciones */
 .swagger-ui .opblock {
     border-radius: 8px;
     box-shadow: 0 2px 5px rgba(38, 55, 71, 0.06);
-    margin-bottom: 18px;
+    margin-bottom: 16px;
     overflow: hidden;
 }
+.swagger-ui .opblock .opblock-summary { padding: 8px 12px; }
 
-/* Resumen de cada operación */
-.swagger-ui .opblock .opblock-summary {
-    padding: 5px;
+.swagger-ui .opblock.opblock-get { border-color: #9aabb9; background: rgba(38, 55, 71, 0.035); }
+.swagger-ui .opblock.opblock-get .opblock-summary-method { background-color: #40566b; }
+
+.swagger-ui .opblock.opblock-post { border-color: #c5ae82; background: rgba(197, 174, 130, 0.07); }
+.swagger-ui .opblock.opblock-post .opblock-summary-method { background-color: #a88d5d; }
+
+.swagger-ui .opblock.opblock-put { border-color: #8da99b; background: rgba(98, 151, 122, 0.07); }
+.swagger-ui .opblock.opblock-put .opblock-summary-method { background-color: #628f79; }
+
+.swagger-ui .opblock.opblock-delete { border-color: #bd7777; background: rgba(189, 119, 119, 0.07); }
+.swagger-ui .opblock.opblock-delete .opblock-summary-method { background-color: #a35454; }
+
+/* Parámetros e inputs */
+.swagger-ui .parameter__in,
+.swagger-ui .parameter__type { display: none; }
+.swagger-ui .parameter__name { font-size: 14px; color: #263747; }
+
+.swagger-ui input[type="text"],
+.swagger-ui select,
+.swagger-ui textarea {
+    border: 1.5px solid #cbd3dc;
+    border-radius: 6px;
+    padding: 8px 12px;
+    color: #263747;
+    background-color: #ffffff;
+}
+.swagger-ui input[type="text"]:focus,
+.swagger-ui select:focus,
+.swagger-ui textarea:focus {
+    border-color: #b8a078;
+    outline: none;
+    box-shadow: 0 0 0 3px rgba(184, 160, 120, 0.2);
 }
 
-/* ==================================
-   RESULTADO EXITOSO - HTTP 2XX
-   ================================== */
+/* Estados HTTP */
+.swagger-ui .responses-wrapper .response-col_status { font-weight: bold; }
+.swagger-ui .responses-wrapper tr.response[data-code^="2"] { background-color: #edf5f0; border-left: 4px solid #62977a; }
+.swagger-ui .responses-wrapper tr.response[data-code^="2"] .response-col_status { color: #41765a; }
 
-.swagger-ui .responses-wrapper .response-col_status {
-    font-weight: bold;
-}
-
-/* Respuesta exitosa */
-.swagger-ui .responses-wrapper tr.response[data-code^="2"] {
-    background-color: #edf5f0;
-    border-left: 4px solid #62977a;
-}
-
-.swagger-ui .responses-wrapper tr.response[data-code^="2"] .response-col_status {
-    color: #41765a;
-    font-weight: bold;
-}
-
-/* ==================================
-   ERRORES - HTTP 4XX Y 5XX
-   ================================== */
-
-/* Errores de solicitud y servidor */
 .swagger-ui .responses-wrapper tr.response[data-code^="4"],
-.swagger-ui .responses-wrapper tr.response[data-code^="5"] {
-    background-color: #f9eeee;
-    border-left: 4px solid #bd7777;
-}
-
+.swagger-ui .responses-wrapper tr.response[data-code^="5"] { background-color: #f9eeee; border-left: 4px solid #bd7777; }
 .swagger-ui .responses-wrapper tr.response[data-code^="4"] .response-col_status,
-.swagger-ui .responses-wrapper tr.response[data-code^="5"] .response-col_status {
-    color: #a35454;
-    font-weight: bold;
+.swagger-ui .responses-wrapper tr.response[data-code^="5"] .response-col_status { color: #a35454; }
+
+/* Respuesta real del servidor (limpia) */
+.swagger-ui .responses-wrapper > .opblock-section-header,
+.swagger-ui .curl-command,
+.swagger-ui .request-url,
+.swagger-ui .responses-inner > div:has(.live-responses-table) > h4,
+.swagger-ui .live-responses-table thead,
+.swagger-ui .live-responses-table h5,
+.swagger-ui .live-responses-table .response-col_description > div:has(pre.headerline),
+.swagger-ui .responses-inner > div:has(.live-responses-table) ~ * {
+    display: none !important;
 }
 
-/* Errores de autenticación y permisos */
-.swagger-ui .responses-wrapper tr.response[data-code="401"],
-.swagger-ui .responses-wrapper tr.response[data-code="403"] {
-    background-color: #f8f2e8;
-    border-left: 4px solid #b99a66;
-}
-
-.swagger-ui .responses-wrapper tr.response[data-code="401"] .response-col_status,
-.swagger-ui .responses-wrapper tr.response[data-code="403"] .response-col_status {
-    color: #8c744b;
-    font-weight: bold;
-}
-
-/* ==================================
-   RESPUESTA REAL DEL SERVIDOR
-   ================================== */
-
-/* Contenedor destacado del resultado ejecutado */
 .swagger-ui .responses-inner > div:has(.live-responses-table) {
     background-color: #ffffff;
-    border: 1px solid #c5ae82;
+    border: 1.5px solid #c5ae82;
     border-radius: 8px;
     padding: 0 20px 20px 20px;
-    margin-top: 15px;
-    margin-bottom: 20px;
-    box-shadow: 0 3px 10px rgba(38, 55, 71, 0.08);
+    margin: 15px 0 20px 0;
+    box-shadow: 0 4px 12px rgba(38, 55, 71, 0.09);
     overflow: hidden;
 }
 
-/* Encabezado superior del resultado */
 .swagger-ui .responses-inner > div:has(.live-responses-table)::before {
     content: "RESULTADO DE TU CONSULTA";
     display: block;
@@ -197,94 +131,36 @@ body {
     border-bottom: 2px solid #b8a078;
 }
 
-/* Subtítulo Server response */
-.swagger-ui .responses-inner > div:has(.live-responses-table) > h4 {
-    color: #586575;
-    font-size: 13px;
-    text-transform: uppercase;
-    letter-spacing: 0.8px;
-    margin-bottom: 10px;
-}
-
-/* Código HTTP de la respuesta ejecutada */
+.swagger-ui .live-responses-table tbody tr { display: flex; align-items: center; gap: 20px; }
 .swagger-ui .live-responses-table .response-col_status {
-    font-size: 24px !important;
-    font-weight: 800;
-    color: #263747;
-    vertical-align: top;
-    padding-top: 12px;
+    min-width: 70px;
+    padding: 10px 14px !important;
+    background-color: #edf5f0;
+    color: #218447 !important;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 20px !important;
+}
+.swagger-ui .live-responses-table .response-col_description { flex: 1; width: 100%; }
+
+/* Mensaje visual cuando la respuesta es 204 (sin contenido) */
+.swagger-ui .live-responses-table tr[data-code="204"] .response-col_description::before {
+    content: "Pedido eliminado correctamente.";
+    display: block;
+    background-color: #edf5f0;
+    color: #218447;
+    font-weight: 600;
+    font-size: 14px;
+    padding: 12px 16px;
+    border-radius: 6px;
+    border: 1px solid #b7dec7;
 }
 
-.swagger-ui .responses-wrapper .response-undocumented {
-    border-radius: 5px;
-}
-
-/* Bloques JSON más legibles */
 .swagger-ui .live-responses-table .highlight-code pre.microlight {
     font-size: 14px !important;
-    line-height: 1.5 !important;
+    line-height: 1.55 !important;
     padding: 16px !important;
     border-radius: 6px;
 }
 
-.swagger-ui .highlight-code {
-    border-radius: 6px;
-}
-
-/* Oculta todo lo que está debajo de la respuesta real */
-.swagger-ui .responses-inner > div:has(.live-responses-table) ~ * {
-    display: none !important;
-}
-
-/* ==================================
-   MODELOS Y RESPUESTAS
-   ================================== */
-
-.swagger-ui section.models {
-    border-color: #cbd3dc;
-    border-radius: 8px;
-}
-
-/* ==================================
-   BOTONES DE AUTORIZACION
-   ================================== */
-
-.swagger-ui .btn.authorize {
-    border-color: #b8a078;
-    color: #8c744b;
-    border-radius: 5px;
-}
-
-.swagger-ui .btn.authorize:hover {
-    background-color: #f5f1e9;
-}
-
-/* ==================================
-   CONTROLES GENERALES
-   ================================== */
-
-.swagger-ui input,
-.swagger-ui select,
-.swagger-ui textarea {
-    border-radius: 5px;
-}
-
-.swagger-ui .opblock-description-wrapper,
-.swagger-ui .opblock-external-docs-wrapper,
-.swagger-ui .opblock-body {
-    color: #586575;
-}
-
-/* ==================================
-   OPERACIONES PUT
-   ================================== */
-
-.swagger-ui .opblock.opblock-put {
-    border-color: #8da99b;
-    background: rgba(98, 151, 122, 0.07);
-    border-radius: 8px;
-}
-
-.swagger-ui .opblock.opblock-put .opblock-summary-method {
-    background-color: #628f79;
-}
+.swagger-ui section.models { border-color: #cbd3dc; border-radius: 8px; }

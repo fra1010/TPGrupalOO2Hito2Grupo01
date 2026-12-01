@@ -19,6 +19,8 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
+import java.time.LocalDate;
+import java.util.List;
 import java.util.Map;
 
 @RestController
@@ -79,4 +81,102 @@ public class PedidoApiController
 
         return respuesta;
     }
+
+    // -----------------------METODO PUT PEDIDO (EDITAR PEDIDO)-------------------------------
+
+    @PutMapping("/{idPedido}")
+    @Operation(summary = "Modificar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pedido modificado correctamente"
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "Datos inválidos"
+            ),
+            @ApiResponse(
+                    responseCode = "404",
+                    description = "Pedido no encontrado"
+            ),
+            @ApiResponse(
+                    responseCode = "403",
+                    description = "Acceso denegado"
+            )
+    })
+    public ResponseEntity<?> putPedido(
+            @PathVariable Integer idPedido,
+            @Valid @RequestBody PedidoDTO pedidoDTO,
+            Authentication authentication) {
+
+        try {
+            UnidadVenta unidad = obtenerUnidad(authentication);
+            pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
+
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(
+                    idPedido,
+                    pedidoDTO,
+                    unidad
+            );
+
+            return ResponseEntity.ok(
+                    new PedidoRespuestaDTO(pedidoActualizado)
+            );
+
+        } catch (IllegalArgumentException ex) {
+            return ResponseEntity.badRequest()
+                    .body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    // -----------------------METODO DELETE PEDIDO (ELIMINAR PEDIDO)-------------------------------
+
+    @DeleteMapping("/{idPedido}")
+    @Operation(summary = "Eliminar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "204",
+                    description = "Pedido eliminado correctamente. La operación no devuelve contenido."
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "No se pudo eliminar el pedido porque los datos son inválidos o el pedido no existe.",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = "{\"error\": \"Mensaje de error\"}"
+                            )
+                    )
+            )
+    })
+
+    public ResponseEntity<?> deletePedido(@PathVariable Integer idPedido, Authentication authentication)
+    {
+        try
+        {
+            UnidadVenta unidad = obtenerUnidad(authentication);
+            pedidoService.eliminarPedido(idPedido, unidad.getIdUnidadVenta());
+
+            return ResponseEntity.noContent().build();
+
+        } catch (IllegalArgumentException ex)
+        {
+            return ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
+        }
+    }
+
+    private UnidadVenta obtenerUnidad(Authentication authentication)
+    {
+        if (authentication == null || authentication.getName() == null)
+        {
+            throw new IllegalArgumentException("No hay un cajero autenticado");
+        }
+        UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+        if (unidad == null)
+        {
+            throw new IllegalArgumentException("El cajero no tiene una unidad de venta asignada");
+        }
+        return unidad;
+    }
 }
+

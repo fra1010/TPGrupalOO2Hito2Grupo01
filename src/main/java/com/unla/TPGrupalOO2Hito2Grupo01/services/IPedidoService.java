@@ -39,4 +39,14 @@ public interface IPedidoService {
             Integer numeroPedido,
             Integer idUnidadVenta
     );
+
+    Pedido actualizarPedido(
+            Integer idPedido,
+            PedidoDTO pedidoDTO,
+            UnidadVenta unidadVenta
+    );
+
+    void eliminarPedido(Integer idPedido, Integer idUnidadVenta);
+
+
 }

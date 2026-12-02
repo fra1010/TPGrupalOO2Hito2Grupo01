@@ -179,24 +179,17 @@ public class PedidoApiController
             UnidadVenta unidad = obtenerUnidad(authentication);
             pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
 
-            Pedido pedidoActualizado = pedidoService.actualizarPedido(
-                    idPedido,
-                    pedidoDTO,
-                    unidad
-            );
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(idPedido, pedidoDTO, unidad);
 
-            return ResponseEntity.ok(
-                    new PedidoRespuestaDTO(pedidoActualizado)
-            );
+            return ResponseEntity.ok(new PedidoRespuestaDTO(pedidoActualizado));
         }
         catch (IllegalArgumentException ex)
         {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", ex.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }
     }
 
-        private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
+    private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
     {
         List<Pedido> pedidos = List.of();
 
@@ -246,4 +239,7 @@ public class PedidoApiController
         }
         return unidad;
     }
+
+
+
 }

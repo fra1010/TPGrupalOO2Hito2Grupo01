@@ -22,12 +22,23 @@ Expone todos sus recursos bajo la ruta base:
 
 ### 🔒 Seguridad y Contexto de Negocio
 * **Autorización:** Todos los endpoints están protegidos mediante Spring Security (`@PreAuthorize("hasAuthority('CAJERO')")`), por lo que requieren un usuario autenticado con rol **CAJERO**.
-* **Unidad de Venta automática:** A partir de la sesión activa (`Authentication`), el controlador identifica automáticamente la `UnidadVenta` asignada al cajero, asegurando que cada cajero opere exclusivamente sobre los pedidos de su propia unidad.
+* **Unidad de Venta automática:** A partir de la sesión activa (`Authentication`), el controlador identifica automáticamente la `UnidadVenta` asignada al cajero, asegurando que cada usuario opere exclusivamente sobre los pedidos de su propia unidad.
 * **Documentación Interactiva:** La API cuenta con anotaciones de **Swagger / OpenAPI 3** (`@Operation`, `@ApiResponses`, `@Parameter`, `@Schema`) para su prueba y visualización.
 
 ---
 
-## 🚀 Endpoints Implementados
+## 🔗 Pull Requests del Hito 3
+
+| Caso de Uso / Alcance | Rama Origen | Pull Request |
+| :--- | :--- | :--- |
+| Consultar Pedidos (`GET`) | `cuApiGetPedidoIvanTolaba` | [PR #46](https://github.com) |
+| Registrar Pedido (`POST`) e integración base | `completar-pedidos-api` | [PR #42](https://github.com/fra1010/TPGrupalOO2Hito2Grupo01/pull/42) |
+| Modificar Pedido (`PUT`) | `cuApiPutPedidoIvanTolaba` | [PR #43](https://github.com) |
+| Eliminar Pedido (`DELETE`) | `cuApiDeletePedidoIvanTolaba` | [PR #47](https://github.com) |
+
+---
+
+## 🚀 Resumen de Endpoints Implementados
 
 | Método HTTP | Endpoint | Código de Éxito | Descripción |
 | :--- | :--- | :---: | :--- |
@@ -88,17 +99,34 @@ Crea un nuevo pedido asociando los platos y cantidades indicadas en el cuerpo de
 
 **Respuestas posibles:**
 * **`201 Created`**: Devuelve el pedido creado en formato `PedidoRespuestaDTO`.
-* **`400 Bad Request`**: Si los datos enviados son inválidos o hay un error de negocio (`{"error": "Mensaje de error"}`).
+* **`400 Bad Request`**: Si los datos enviados son inválidos, el stock es insuficiente o hay un error de negocio (`{"error": "Mensaje de error"}`).
 
 ---
 
 ### 3. Modificar un Pedido (`PUT /api/pedidos/{idPedido}`)
-Actualiza un pedido existente identificándolo mediante el parámetro de ruta `{idPedido}` y enviando los nuevos datos en el cuerpo JSON.
+Actualiza un pedido existente identificándolo mediante el parámetro de ruta `{idPedido}` y enviando los nuevos ítems o cantidades en el cuerpo JSON (`PedidoDTO`).
 
 **Ejemplo de solicitud:**
 ```http
 PUT /api/pedidos/5
 ```
+
+**Ejemplo de cuerpo de solicitud:**
+```json
+{
+  "idUnidadVenta": 1,
+  "items": [
+    {
+      "idPlato": 1,
+      "cantidad": 4
+    }
+  ]
+}
+```
+
+**Respuestas posibles:**
+* **`200 OK`**: Pedido modificado correctamente (`PedidoRespuestaDTO`).
+* **`400 Bad Request` / `404 Not Found`**: Si el pedido no existe, no pertenece a la unidad del cajero o los datos son inválidos.
 
 ---
 
@@ -110,14 +138,18 @@ Elimina del sistema el pedido correspondiente al `{idPedido}` indicado en la URL
 DELETE /api/pedidos/5
 ```
 
+**Respuestas posibles:**
+* **`200 OK` / `204 No Content`**: Pedido eliminado correctamente.
+* **`400 Bad Request` / `404 Not Found`**: Si el pedido no existe o no pertenece a la unidad del cajero.
+
 ---
 
-## 🛠️ Subir al Repositorio
+## 🧪 Cómo probar la API
 
-Una vez guardado este archivo como `README.md` en la raíz del proyecto (`E:\TP_objetos2_hito3_ivan`), ejecutá:
-
-```bash
-git add README.md
-git commit -m "docs: agregar README del Hito 3 (PedidoApiController)"
-git push origin ivan_hito3
-```
+1. Iniciar la aplicación Spring Boot.
+2. Iniciar sesión con un usuario que posea el rol **`CAJERO`** y una **`UnidadVenta`** asignada (por ejemplo, `cajero.uv01@tp.test` / `1234`).
+3. Acceder a la interfaz interactiva de **Swagger UI** en el navegador:
+   ```text
+   http://localhost:8080/swagger-ui/index.html
+   ```
+4. Desplegar la sección **`Pedidos API`** y probar los endpoints `GET`, `POST`, `PUT` y `DELETE`.

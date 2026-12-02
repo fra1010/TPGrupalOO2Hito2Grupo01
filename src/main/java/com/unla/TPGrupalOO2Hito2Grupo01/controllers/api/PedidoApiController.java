@@ -44,7 +44,7 @@ public class PedidoApiController
         this.unidadVentaService = unidadVentaService;
     }
 
-    // ----------------------- METODO GET PEDIDO (CONSULTAR PEDIDOS) -------------------------------
+    // --------------------------------- METODO GET PEDIDO (CONSULTAR PEDIDOS) -------------------------------
 
     @GetMapping
     @Operation(summary = "Consultar pedidos con filtros", description = "Obtiene pedidos de la unidad de venta " +
@@ -91,7 +91,57 @@ public class PedidoApiController
         return respuesta;
     }
 
-    // ----------------------- METODO POST PEDIDO (REGISTRAR PEDIDO) -------------------------------
+    private UnidadVenta obtenerUnidad(Authentication authentication)
+    {
+        if (authentication == null || authentication.getName() == null)
+        {
+            throw new IllegalArgumentException("No hay un cajero autenticado");
+        }
+        UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+
+        if (unidad == null)
+        {
+            throw new IllegalArgumentException("El cajero no tiene una unidad de venta asignada");
+        }
+        return unidad;
+    }
+
+    private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
+    {
+        List<Pedido> pedidos = List.of();
+
+        if (numeroPedido != null)
+        {
+            if (numeroPedido > 0)
+            {
+                pedidos = pedidoService.buscarPorNumeroYUnidad(numeroPedido, idUnidadVenta).map(List::of).orElseGet(List::of);
+            }
+        }
+        else if (fecha != null)
+        {
+            pedidos = pedidoService.getByUnidadYFecha(idUnidadVenta, fecha);
+        }
+        else
+        {
+            pedidos = pedidoService.getByUnidad(idUnidadVenta);
+        }
+
+        return pedidos;
+    }
+
+    private boolean contienePlato(Pedido pedido, Integer platoId)
+    {
+        boolean encontrado = false;
+
+        if (pedido.getItemsPedido() != null)
+        {
+            encontrado = pedido.getItemsPedido().stream().anyMatch(item -> item.getPlato() != null && platoId.equals(item.getPlato().getIdPlato()));
+        }
+
+        return encontrado;
+    }
+
+    // -------------------------------- METODO POST PEDIDO (REGISTRAR PEDIDO) -------------------------------
 
     @PostMapping
     @Operation(summary = "Registrar pedido")
@@ -169,81 +219,73 @@ public class PedidoApiController
                     description = "Acceso denegado"
             )
     })
-    public ResponseEntity<?> putPedido(
-            @PathVariable Integer idPedido,
-            @Valid @RequestBody PedidoDTO pedidoDTO,
-            Authentication authentication)
+
+    public ResponseEntity<?> putPedido(@PathVariable Integer idPedido, @Valid @RequestBody PedidoDTO pedidoDTO,
+                                       Authentication authentication)
     {
         try
         {
             UnidadVenta unidad = obtenerUnidad(authentication);
             pedidoDTO.setIdUnidadVenta(unidad.getIdUnidadVenta());
 
-            Pedido pedidoActualizado = pedidoService.actualizarPedido(
-                    idPedido,
-                    pedidoDTO,
-                    unidad
-            );
+            Pedido pedidoActualizado = pedidoService.actualizarPedido(idPedido, pedidoDTO, unidad);
 
-            return ResponseEntity.ok(
-                    new PedidoRespuestaDTO(pedidoActualizado)
-            );
+            return ResponseEntity.ok(new PedidoRespuestaDTO(pedidoActualizado));
         }
         catch (IllegalArgumentException ex)
         {
-            return ResponseEntity.badRequest()
-                    .body(Map.of("error", ex.getMessage()));
+            return ResponseEntity.badRequest().body(Map.of("error", ex.getMessage()));
         }
     }
 
-        private List<Pedido> obtenerPedidosBase(int idUnidadVenta, LocalDate fecha, Integer numeroPedido)
+    // ----------------------- METODO DELETE PEDIDO (ELIMINAR PEDIDO) -------------------------------
+
+    @DeleteMapping("/{idPedido}")
+    @Operation(summary = "Eliminar pedido")
+    @ApiResponses({
+            @ApiResponse(
+                    responseCode = "200",
+                    description = "Pedido eliminado correctamente.",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = "{\"mensaje\": \"Pedido eliminado correctamente.\"}"
+                            )
+                    )
+            ),
+            @ApiResponse(
+                    responseCode = "400",
+                    description = "No se pudo eliminar el pedido porque los datos son invalidos o el pedido no existe.",
+                    content = @Content(
+                            mediaType = "application/json",
+                            examples = @ExampleObject(
+                                    value = "{\"error\": \"Mensaje de error\"}"
+                            )
+                    )
+            )
+    })
+
+    public ResponseEntity<?> deletePedido(@PathVariable("idPedido") Integer idPedido, Authentication authentication)
     {
-        List<Pedido> pedidos = List.of();
+        ResponseEntity<?> respuesta;
 
-        if (numeroPedido != null)
+        try
         {
-            if (numeroPedido > 0)
-            {
-                pedidos = pedidoService.buscarPorNumeroYUnidad(numeroPedido, idUnidadVenta).map(List::of).orElseGet(List::of);
-            }
+            UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
+            pedidoService.eliminarPedido(idPedido, unidad.getIdUnidadVenta());
+
+            respuesta = ResponseEntity.ok(Map.of("mensaje", "Pedido eliminado correctamente."));
         }
-        else if (fecha != null)
+        catch (IllegalArgumentException ex)
         {
-            pedidos = pedidoService.getByUnidadYFecha(idUnidadVenta, fecha);
-        }
-        else
-        {
-            pedidos = pedidoService.getByUnidad(idUnidadVenta);
+            respuesta = ResponseEntity.status(HttpStatus.BAD_REQUEST).body(Map.of("error", ex.getMessage()));
         }
 
-        return pedidos;
+        return respuesta;
     }
 
-    private boolean contienePlato(Pedido pedido, Integer platoId)
-    {
-        boolean encontrado = false;
-
-        if (pedido.getItemsPedido() != null)
-        {
-            encontrado = pedido.getItemsPedido().stream().anyMatch(item -> item.getPlato() != null
-                    && platoId.equals(item.getPlato().getIdPlato()));
-        }
-
-        return encontrado;
-    }
-
-    private UnidadVenta obtenerUnidad(Authentication authentication)
-    {
-        if (authentication == null || authentication.getName() == null)
-        {
-            throw new IllegalArgumentException("No hay un cajero autenticado");
-        }
-        UnidadVenta unidad = unidadVentaService.findByCajeroUsername(authentication.getName());
-
-        if (unidad == null)
-        {
-            throw new IllegalArgumentException("El cajero no tiene una unidad de venta asignada");
-        }
-        return unidad;
-    }
 }
+
+
+
+

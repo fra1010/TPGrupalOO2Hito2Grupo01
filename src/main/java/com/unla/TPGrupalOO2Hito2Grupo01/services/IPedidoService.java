@@ -48,5 +48,4 @@ public interface IPedidoService {
 
     void eliminarPedido(Integer idPedido, Integer idUnidadVenta);
 
-
 }

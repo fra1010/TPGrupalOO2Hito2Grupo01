@@ -24,6 +24,6 @@ public interface IUnidadVenta {
     ReporteRentabilidadDTO calcularRentabilidad(String username, LocalDate desde, LocalDate hasta);
     PlatoReporteDTO obtenerPlatoEstrella(String username);
     CierreDeCajaDTO obtenerCierreDeCaja(String username, LocalDate fecha);
-
+    UnidadVenta agregarUnidadVentaYRetornar(UnidadVentaFormDTO unidadVenta, UserDTO responsable);
 
 }

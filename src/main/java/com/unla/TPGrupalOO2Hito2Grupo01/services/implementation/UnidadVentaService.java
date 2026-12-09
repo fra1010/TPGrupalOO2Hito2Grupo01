@@ -840,5 +840,35 @@ public class UnidadVentaService implements IUnidadVenta {
         return cierreDTO;
     }
 
+    @Override
+    public UnidadVenta agregarUnidadVentaYRetornar(UnidadVentaFormDTO unidadVenta, UserDTO responsable) {
+        UnidadVentaDTO unidad = switch (unidadVenta.getTipoUnidad()) {
+            case UnidadVentaFormDTO.FOOD_TRUCK -> modelMapper.map(unidadVenta, FoodTruckDTO.class);
+            case UnidadVentaFormDTO.PUESTO_DESARMABLE -> modelMapper.map(unidadVenta, PuestoDesarmableDTO.class);
+            default -> throw new IllegalStateException("Tipo de unidad no soportado: " + unidadVenta.getTipoUnidad());
+        };
+
+        String codigo = generarCodigo(10);
+        while (unidadVentaRepository.findByCodigo(codigo) != null) {
+            codigo = generarCodigo(10);
+        }
+
+        UnidadVenta guardar = null;
+
+        if (unidad instanceof FoodTruckDTO foodTruckDTO) {
+            guardar = modelMapper.map(foodTruckDTO, FoodTruck.class);
+        } else if (unidad instanceof PuestoDesarmableDTO puestoDesarmableDTO) {
+            guardar = modelMapper.map(puestoDesarmableDTO, PuestoDesarmable.class);
+        }
+
+        if (guardar != null) {
+            guardar.setResponsable(modelMapper.map(responsable, User.class));
+            guardar.setCodigo(codigo);
+            return unidadVentaRepository.save(guardar); // Retorna la entidad
+        }
+
+        throw new IllegalStateException("Error al crear la unidad");
+    }
+
 }
 

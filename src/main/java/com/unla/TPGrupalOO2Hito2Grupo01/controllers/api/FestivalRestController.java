@@ -30,7 +30,7 @@ import java.util.List;
 // OJO: /api/v1/** es publico en SecurityConfiguration, asi que lo que protege
 // los metodos de administrador es el @PreAuthorize. No quitarlo.
 @RestController
-@RequestMapping("/api/v1/festivales")
+@RequestMapping("/api/festivales")
 @Tag(name = "Festivales", description = "Consulta de festivales y de sus unidades de venta")
 public class FestivalRestController {
 

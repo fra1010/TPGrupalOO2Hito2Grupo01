@@ -870,5 +870,26 @@ public class UnidadVentaService implements IUnidadVenta {
         throw new IllegalStateException("Error al crear la unidad");
     }
 
+    @Override
+    public List<ReciboDetalladoDTO> calcularSueldoUnidadVenta(String username, LocalDate desde, LocalDate hasta, String tipoEmpleado) {
+        UnidadVenta unidadVenta = unidadVentaRepository.traerUnidadVentaResponsable(username);
+        if (unidadVenta == null) {
+            throw new IllegalArgumentException(
+                    "El responsable no tiene una unidad de venta asignada.");
+        }
+        return unidadVentaRepository.traerSueldoPorEmpleadoYTipo(
+                unidadVenta, desde, hasta, normalizarTipoEmpleado(tipoEmpleado));
+    }
+    private String normalizarTipoEmpleado(String tipoEmpleado) {
+        if (tipoEmpleado == null || tipoEmpleado.isBlank()) {
+            return null;
+        }
+        String tipo = tipoEmpleado.trim().toUpperCase();
+        if (!tipo.equals("COCINERO") && !tipo.equals("CAJERO")) {
+            throw new IllegalArgumentException(
+                    "Tipo de empleado inválido: " + tipoEmpleado + ". Use CAJERO o COCINERO.");
+        }
+        return tipo;
+    }
 }
 

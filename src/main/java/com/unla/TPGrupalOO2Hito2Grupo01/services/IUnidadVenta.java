@@ -25,5 +25,5 @@ public interface IUnidadVenta {
     PlatoReporteDTO obtenerPlatoEstrella(String username);
     CierreDeCajaDTO obtenerCierreDeCaja(String username, LocalDate fecha);
     UnidadVenta agregarUnidadVentaYRetornar(UnidadVentaFormDTO unidadVenta, UserDTO responsable);
-
+    List<ReciboDetalladoDTO> calcularSueldoUnidadVenta(String username, LocalDate desde, LocalDate hasta, String tipoEmpleado);
 }

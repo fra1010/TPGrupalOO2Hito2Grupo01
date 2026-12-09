@@ -595,3 +595,221 @@ DELETE /api/pedidos/5
 ##  Prueba rápida en Swagger UI
 1. Para `GET`, ejecutar directamente desde la sección **`Empleados`** en `/swagger-ui/index.html`.
 2. Para `POST`, `PUT` y `DELETE`, iniciar sesión previamente en `/login` con un usuario con rol **`RESPONSABLE`** y volver a Swagger UI en el mismo navegador.
+
+# API REST - Unidades de Venta, Festivales, Haberes y Sesión
+ 
+**Autor / Responsable:** Diego Olmedo
+**Controllers:** `UnidadVentaRestController`, `FestivalRestController`, `ResponsableRestController` y `AuthRestController` (`com.unla.TPGrupalOO2Hito2Grupo01.controllers.api`)
+**Rutas base:** `/api/unidades-venta`, `/api/festivales`, `/api/responsable` y `/api/auth`
+ 
+## Seguridad y Reglas de Negocio
+- **Sesión:** la API usa la misma autenticación que la web (Spring Security con sesión). `POST /api/auth/login` valida contra los mismos usuarios y guarda la sesión en la cookie `JSESSIONID`; las llamadas siguientes desde el mismo navegador ya van autenticadas.
+- **`POST /api/unidades-venta`:** público, equivale al alta anónima de la web (`/unidadVenta/crearunidadventa`). Crea la unidad de venta y su responsable (usuario con rol `RESPONSABLE`) en **una sola transacción**: si falla la creación de la unidad, también se deshace el alta del usuario. El festival tiene que existir y estar activo, y según el tipo son obligatorios `patente` (`FOOD_TRUCK`) o `cantidadCarpas` y `tiempo` (`PUESTO_DESARMABLE`). La clave del responsable nunca se devuelve.
+- **`GET /api/festivales`:** lista los festivales activos (id, nombre y temporada). Sirve para elegir el `idFestival` del alta de una unidad.
+- **`GET /api/festivales/{idFestival}/unidades`:** protegido con `@PreAuthorize("hasRole('ADMIN')")`. Equivale a `/festival/{id}/unidades/lista` de la web.
+- **`GET /api/responsable/haberes`:** protegido con `@PreAuthorize("hasRole('RESPONSABLE')")`. La unidad de venta se obtiene automáticamente del responsable autenticado.
+- **Formato de errores:** las respuestas de error son JSON con la forma `{ "estado": <código>, "error": "<título>", "descripcion": "<detalle>" }` (`400` por datos inválidos o regla de negocio, `401` sin sesión y `403` sin el rol requerido).
+ 
+## Pull Requests
+ 
+| Alcance | Responsable | Pull Request |
+| :--- | :--- | :--- |
+| `POST /api/unidades-venta` y `GET` de festivales | Diego Olmedo | [PR #50](https://github.com/fra1010/TPGrupalOO2Hito2Grupo01/pull/50) |
+| `GET /api/responsable/haberes` y sesión (`login` / `logout`) | Diego Olmedo | [PR #51](https://github.com/fra1010/TPGrupalOO2Hito2Grupo01/pull/51) |
+ 
+## Endpoints Implementados
+ 
+| Método | Endpoint | Acceso | Códigos de Respuesta | Descripción |
+| :--- | :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/login` | Público | `200`, `400`, `401` | Inicia sesión con `username` y `password` y guarda la cookie de sesión. |
+| `POST` | `/api/auth/logout` | Público | `204` | Cierra la sesión actual. |
+| `POST` | `/api/unidades-venta` | Público | `201`, `400` | Da de alta una unidad de venta (`FOOD_TRUCK` o `PUESTO_DESARMABLE`) junto con su responsable (`UnidadVentaRequestDTO`). |
+| `GET` | `/api/festivales` | Público | `200` | Lista los festivales activos. |
+| `GET` | `/api/festivales/{idFestival}/unidades` | `ADMIN` | `200`, `401`, `403`, `404` | Lista las unidades de venta de un festival. |
+| `GET` | `/api/responsable/haberes` | `RESPONSABLE` | `200`, `400`, `401`, `403` | Calcula los haberes de los empleados de la unidad del responsable en un período, con filtro opcional por tipo de empleado. |
+ 
+---
+ 
+## Detalle de Operaciones y Ejemplos
+ 
+### 1. Iniciar sesión (`POST /api/auth/login`)
+Recibe las credenciales en JSON y usa el mismo `AuthenticationManager` que el login de la web.
+ 
+**Cuerpo de la solicitud:**
+```json
+{
+  "username": "responsable1",
+  "password": "claveSegura123"
+}
+```
+ 
+**Respuestas posibles:**
+* **`200 OK`**: sesión iniciada. Devuelve el usuario y sus roles:
+  ```json
+  {
+    "username": "responsable1",
+    "roles": ["ROLE_RESPONSABLE"]
+  }
+  ```
+* **`400 Bad Request`**: falta el usuario o la clave.
+* **`401 Unauthorized`**: usuario o clave incorrectos:
+  ```json
+  {
+    "estado": 401,
+    "error": "Credenciales inválidas",
+    "descripcion": "Usuario o clave incorrectos."
+  }
+  ```
+ 
+`POST /api/auth/logout` invalida la sesión y responde `204 No Content`.
+ 
+---
+ 
+### 2. Alta de una unidad de venta (`POST /api/unidades-venta`)
+Crea la unidad y su responsable. El `id` y el `codigo` los genera el sistema.
+ 
+**Cuerpo de la solicitud (food truck):**
+```json
+{
+  "nombre": "Burger Wheels",
+  "superficie": 13.50,
+  "idFestival": 1,
+  "tipoUnidad": "FOOD_TRUCK",
+  "patente": "AB101CD",
+  "conexion": true,
+  "responsable": {
+    "username": "responsable1",
+    "password": "claveSegura123"
+  }
+}
+```
+ 
+**Cuerpo de la solicitud (puesto desarmable):**
+```json
+{
+  "nombre": "Sabores del Sur",
+  "superficie": 20.00,
+  "idFestival": 1,
+  "tipoUnidad": "PUESTO_DESARMABLE",
+  "cantidadCarpas": 2,
+  "tiempo": 60,
+  "responsable": {
+    "username": "responsable2",
+    "password": "claveSegura123"
+  }
+}
+```
+ 
+**Respuestas posibles:**
+* **`201 Created`**: unidad creada. Solo se informan los campos del tipo elegido:
+  ```json
+  {
+    "idUnidadVenta": 1,
+    "nombre": "Burger Wheels",
+    "codigo": "FT-001",
+    "superficie": 13.5,
+    "tipoUnidad": "FOOD_TRUCK",
+    "responsable": "responsable1",
+    "patente": "AB101CD",
+    "conexion": true
+  }
+  ```
+* **`400 Bad Request`**: datos inválidos (nombre vacío, superficie no positiva, falta la patente en un `FOOD_TRUCK`, etc.), tipo de unidad inexistente, usuario ya registrado o festival inexistente / inactivo:
+  ```json
+  {
+    "estado": 400,
+    "error": "Datos inválidos",
+    "descripcion": "idFestival: El festival es obligatorio"
+  }
+  ```
+ 
+---
+ 
+### 3. Consultar festivales (`GET /api/festivales`)
+Devuelve los festivales activos, para elegir el `idFestival` del alta.
+ 
+**Respuesta `200 OK`:**
+```json
+[
+  {
+    "idFestival": 1,
+    "nombre": "Festival Gastronómico Primavera 2026",
+    "temporada": "Primavera"
+  }
+]
+```
+ 
+---
+ 
+### 4. Unidades de venta de un festival (`GET /api/festivales/{idFestival}/unidades`)
+Solo para el rol `ADMIN`.
+ 
+**Ejemplo de solicitud:**
+```http
+GET /api/festivales/1/unidades
+```
+ 
+**Respuestas posibles:**
+* **`200 OK`**: lista de unidades del festival (puede estar vacía), con el mismo formato de la respuesta del alta.
+* **`401 Unauthorized`**: no hay sesión iniciada.
+* **`403 Forbidden`**: el usuario no tiene rol `ADMIN`.
+* **`404 Not Found`**: no existe el festival indicado.
+ 
+---
+ 
+### 5. Haberes de mi unidad de venta (`GET /api/responsable/haberes`)
+Calcula el recibo de cada empleado activo de la unidad del responsable autenticado. Parámetros opcionales (*Query Params*):
+* `desde` *(formato `yyyy-MM-dd`)*: por defecto, el día 1 del mes actual.
+* `hasta` *(formato `yyyy-MM-dd`)*: por defecto, hoy. Si supera el fin del festival, se liquida hasta el último día del festival.
+* `tipoEmpleado` *(`CAJERO` o `COCINERO`)*: liquida solo ese tipo de empleado. Si no se envía, se liquidan todos (`COCINERO` incluye ayudantes y lavaplatos).
+ 
+**Cálculo:** el sueldo es proporcional a los días del período: `total = bruto × días / 30`, donde `bruto` es el sueldo base más el plus (antigüedad para cajeros, categoría para cocineros) y los días se acotan a las fechas del festival. Por ejemplo, con un bruto de 320.000, un período de 30 días da 320.000 y uno de 15 días da 160.000.
+ 
+**Ejemplo de solicitud:**
+```http
+GET /api/responsable/haberes?desde=2026-10-01&hasta=2026-10-15&tipoEmpleado=CAJERO
+```
+ 
+**Respuestas posibles:**
+* **`200 OK`**: período liquidado, indicador de proyección y un recibo por empleado:
+  ```json
+  {
+    "desde": "2026-10-01",
+    "hasta": "2026-10-15",
+    "proyeccion": false,
+    "recibos": [
+      {
+        "unidadVenta": "Burger Wheels",
+        "nombre": "Ana",
+        "apellido": "Salas",
+        "rol": "CAJERO",
+        "categoria": null,
+        "liquidadoDesde": "2026-10-01",
+        "liquidadoHasta": "2026-10-15",
+        "dias": 15,
+        "quincenas": 1,
+        "meses": 0.5,
+        "sueldoBase": 300000,
+        "descripcionPlus": "Plus antigüedad",
+        "antiguedad": 2,
+        "valorPlus": 10000,
+        "totalPlus": 20000,
+        "bruto": 320000,
+        "total": 160000
+      }
+    ]
+  }
+  ```
+  `proyeccion` es `true` si el período incluye días posteriores a hoy: en ese caso los importes son una proyección.
+* **`400 Bad Request`**: `desde` posterior a `hasta`, tipo de empleado inexistente o el responsable no tiene una unidad de venta asignada.
+* **`401 Unauthorized`**: no hay sesión iniciada.
+* **`403 Forbidden`**: el usuario no tiene rol `RESPONSABLE`.
+ 
+---
+ 
+## Prueba rápida en Swagger UI
+1. Abrir `http://localhost:8080/swagger-ui/index.html`.
+2. Para el **alta de una unidad de venta** y para **consultar festivales**, ejecutar directamente desde las secciones **`Unidades de venta`** y **`Festivales`**.
+3. Para el resto, iniciar sesión primero desde la sección **`Autenticación`** → `POST /api/auth/login` con un usuario con el rol que corresponda (`RESPONSABLE` para los haberes, `ADMIN` para las unidades de un festival).
+4. Ejecutar el endpoint en la sección correspondiente. Swagger envía la cookie de sesión automáticamente. Para cambiar de usuario, ejecutar antes `POST /api/auth/logout`.
+5. Para los haberes, usar fechas dentro del período del festival (por ejemplo, `desde=2026-10-01&hasta=2026-10-15`): fuera de ese rango, la lista de recibos viene vacía.

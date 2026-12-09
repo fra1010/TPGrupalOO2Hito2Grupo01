@@ -2,6 +2,7 @@ package com.unla.TPGrupalOO2Hito2Grupo01.services;
 
 import java.util.List;
 
+import com.unla.TPGrupalOO2Hito2Grupo01.dtos.EmpleadoUpdateDTO;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Empleado;
 
 public interface IEmpleadoService {
@@ -21,6 +22,12 @@ public interface IEmpleadoService {
 
 	boolean deleteLogico(int idEmpleado);
 
+	// Baja lógica validando que el empleado pertenezca a la unidad del responsable (API REST).
+	boolean deleteLogico(
+			int idEmpleado,
+			String usernameResponsable
+	);
+
 	Empleado darDeAltaConUsuario(
 			Empleado empleado,
 			String email,
@@ -33,6 +40,14 @@ public interface IEmpleadoService {
 			Empleado empleado,
 			String email,
 			Integer idUnidadVenta
+	);
+
+	// Modificación de datos (usado por la API REST). No cambia el tipo,
+	// el email ni la unidad. Valida pertenencia a la unidad del responsable.
+	Empleado actualizarEmpleado(
+			Integer idEmpleado,
+			EmpleadoUpdateDTO datos,
+			String usernameResponsable
 	);
 
 	Empleado cambiarEstadoEmpleado(

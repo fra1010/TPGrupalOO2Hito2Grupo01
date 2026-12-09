@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.RestControllerAdvice;
 
 import java.util.Map;
 
-@RestControllerAdvice(basePackages = "com.unla.TPGrupalOO2Hito2Grupo01.controllers.api")
+@RestControllerAdvice(assignableTypes = PedidoApiController.class)
 public class ManejadorExcepcionesApi
 {
     @ExceptionHandler(AccessDeniedException.class)

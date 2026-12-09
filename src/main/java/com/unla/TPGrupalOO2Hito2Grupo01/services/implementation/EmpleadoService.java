@@ -3,6 +3,7 @@ package com.unla.TPGrupalOO2Hito2Grupo01.services.implementation;
 import java.security.SecureRandom;
 import java.util.List;
 import java.util.Locale;
+import java.util.NoSuchElementException;
 import java.util.Optional;
 import java.util.function.Supplier;
 
@@ -11,9 +12,11 @@ import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import com.unla.TPGrupalOO2Hito2Grupo01.dtos.EmpleadoUpdateDTO;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Cajero;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Cocinero;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Empleado;
@@ -154,6 +157,81 @@ public class EmpleadoService implements IEmpleadoService {
                             + existente.getDni()
             );
         }
+
+        return guardarPorTipo(existente);
+    }
+
+    @Override
+    @Transactional
+    public Empleado actualizarEmpleado(
+            Integer idEmpleado,
+            EmpleadoUpdateDTO datos,
+            String usernameResponsable) {
+
+        if (idEmpleado == null) {
+            throw new IllegalArgumentException(
+                    "Debe indicar el empleado que desea modificar."
+            );
+        }
+
+        UnidadVenta unidad = obtenerUnidadDelResponsable(usernameResponsable);
+
+        Empleado existente = empleadoRepository
+                .findById(idEmpleado)
+                .orElseThrow(() -> new NoSuchElementException(
+                        "No existe un empleado con id: " + idEmpleado
+                ));
+
+        boolean perteneceALaUnidad = unidad.getEmpleados().stream()
+                .anyMatch(e -> idEmpleado.equals(e.getIdEmpleado()));
+
+        if (!perteneceALaUnidad) {
+            throw new AccessDeniedException(
+                    "No puede modificar un empleado que no pertenece a su unidad de venta."
+            );
+        }
+
+        // Validación de DNI duplicado (se permite el DNI del propio empleado)
+        Optional<Empleado> empleadoConDni =
+                empleadoRepository.findByDni(datos.getDni());
+
+        if (empleadoConDni.isPresent()
+                && !empleadoConDni.get().getIdEmpleado().equals(idEmpleado)) {
+
+            throw new IllegalArgumentException(
+                    "Ya existe otro empleado con el DNI: " + datos.getDni()
+            );
+        }
+
+        // Datos propios de cada tipo. El tipo nunca cambia.
+        if (existente instanceof Cajero cajero) {
+
+            if (datos.getTurno() == null) {
+                throw new IllegalArgumentException(
+                        "Un cajero debe tener turno (MANANA o NOCHE)."
+                );
+            }
+
+            cajero.setTurno(datos.getTurno());
+
+        } else if (existente instanceof Cocinero cocinero) {
+
+            if (datos.getCategoria() == null) {
+                throw new IllegalArgumentException(
+                        "Un cocinero debe tener categoría "
+                                + "(COCINERO, COCINERO_AYUDANTE o LAVAPLATOS)."
+                );
+            }
+
+            cocinero.setCategoria(datos.getCategoria());
+            cocinero.setTareaEspecial(datos.getTareaEspecial());
+        }
+
+        existente.setNombre(datos.getNombre());
+        existente.setApellido(datos.getApellido());
+        existente.setDni(datos.getDni());
+        existente.setFechaNacimiento(datos.getFechaNacimiento());
+        existente.setIngreso(datos.getIngreso());
 
         return guardarPorTipo(existente);
     }
@@ -328,6 +406,28 @@ public class EmpleadoService implements IEmpleadoService {
         return false;
     }
 
+    @Override
+    @Transactional
+    public boolean deleteLogico(int idEmpleado, String usernameResponsable) {
+
+        UnidadVenta unidad = obtenerUnidadDelResponsable(usernameResponsable);
+
+        if (empleadoRepository.findById(idEmpleado).isEmpty()) {
+            return false;
+        }
+
+        boolean perteneceALaUnidad = unidad.getEmpleados().stream()
+                .anyMatch(e -> Integer.valueOf(idEmpleado).equals(e.getIdEmpleado()));
+
+        if (!perteneceALaUnidad) {
+            throw new AccessDeniedException(
+                    "No puede dar de baja un empleado que no pertenece a su unidad de venta."
+            );
+        }
+
+        return deleteLogico(idEmpleado);
+    }
+
     private UnidadVenta obtenerUnidadDelResponsable(
             String usernameResponsable) {
 
@@ -474,13 +574,11 @@ public class EmpleadoService implements IEmpleadoService {
         return guardarPorTipo(empleado);
     }
 
-
     @Override
     public Empleado traerPorUsername(String username) {
         return empleadoRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("No se encontró un empleado asociado al usuario: " + username));
     }
-
 
     private void enviarMailCredenciales(
             String emailDestinatario,

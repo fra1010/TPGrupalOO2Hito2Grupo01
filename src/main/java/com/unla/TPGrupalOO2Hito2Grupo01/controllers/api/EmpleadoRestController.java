@@ -1,12 +1,18 @@
 package com.unla.TPGrupalOO2Hito2Grupo01.controllers.api;
 
 import java.util.List;
+import java.util.NoSuchElementException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.Authentication;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -14,6 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import com.unla.TPGrupalOO2Hito2Grupo01.dtos.EmpleadoRequestDTO;
 import com.unla.TPGrupalOO2Hito2Grupo01.dtos.EmpleadoResponseDTO;
+import com.unla.TPGrupalOO2Hito2Grupo01.dtos.EmpleadoUpdateDTO;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Cajero;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Cocinero;
 import com.unla.TPGrupalOO2Hito2Grupo01.entities.Empleado;
@@ -32,7 +39,7 @@ import jakarta.validation.Valid;
 @RestController
 @RequestMapping("/api/empleados")
 @Tag(name = "Empleados",
-        description = "Alta y consulta de empleados de las unidades de venta")
+        description = "Alta, consulta, modificación y baja de empleados de las unidades de venta")
 public class EmpleadoRestController {
 
     private final IEmpleadoService empleadoService;
@@ -44,10 +51,11 @@ public class EmpleadoRestController {
     @PostMapping(
             consumes = MediaType.APPLICATION_JSON_VALUE,
             produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('RESPONSABLE')")
     @Operation(
             summary = "Dar de alta un empleado",
-            description = "Crea un cajero o cocinero activo en la unidad de venta indicada, "
-                    + "genera su usuario (el email) y le envía por mail una contraseña "
+            description = "Crea un cajero o cocinero activo en la unidad de venta del responsable "
+                    + "autenticado, genera su usuario (el email) y le envía por mail una contraseña "
                     + "aleatoria. Si el mail no se puede enviar, el alta no se realiza.")
     @ApiResponses({
             @ApiResponse(responseCode = "201",
@@ -57,18 +65,25 @@ public class EmpleadoRestController {
                             schema = @Schema(implementation = EmpleadoResponseDTO.class))),
             @ApiResponse(responseCode = "400",
                     description = "Datos inválidos, DNI o email ya registrados, "
-                            + "unidad inexistente o fallo en el envío del mail",
+                            + "responsable sin unidad asignada o fallo en el envío del mail",
+                    content = @Content),
+            @ApiResponse(responseCode = "401",
+                    description = "Usuario no autenticado",
+                    content = @Content),
+            @ApiResponse(responseCode = "403",
+                    description = "Sin rol RESPONSABLE",
                     content = @Content)
     })
     public ResponseEntity<EmpleadoResponseDTO> crearEmpleado(
-            @Valid @RequestBody EmpleadoRequestDTO request) {
+            @Valid @RequestBody EmpleadoRequestDTO request,
+            Authentication authentication) {
 
         Empleado empleado = crearEmpleadoDesdeDTO(request);
 
-        Empleado guardado = empleadoService.darDeAltaEnUnidad(
+        Empleado guardado = empleadoService.darDeAltaConUsuario(
                 empleado,
                 request.getEmail(),
-                request.getIdUnidadVenta()
+                authentication.getName()
         );
 
         return ResponseEntity
@@ -117,6 +132,87 @@ public class EmpleadoRestController {
                 .toList();
 
         return ResponseEntity.ok(empleados);
+    }
+
+    @PutMapping(
+            value = "/{id}",
+            consumes = MediaType.APPLICATION_JSON_VALUE,
+            produces = MediaType.APPLICATION_JSON_VALUE)
+    @PreAuthorize("hasRole('RESPONSABLE')")
+    @Operation(
+            summary = "Modificar un empleado",
+            description = "Actualiza los datos personales y los propios de su tipo "
+                    + "(turno para cajeros; categoría y tarea especial para cocineros) "
+                    + "de un empleado perteneciente a la unidad de venta del responsable autenticado. "
+                    + "No permite cambiar el tipo de empleado, el email ni la unidad de venta.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "200",
+                    description = "Empleado modificado",
+                    content = @Content(
+                            mediaType = MediaType.APPLICATION_JSON_VALUE,
+                            schema = @Schema(implementation = EmpleadoResponseDTO.class))),
+            @ApiResponse(responseCode = "400",
+                    description = "Datos inválidos, DNI ya registrado por otro empleado "
+                            + "o falta el turno (cajero) o la categoría (cocinero)",
+                    content = @Content),
+            @ApiResponse(responseCode = "401",
+                    description = "Usuario no autenticado",
+                    content = @Content),
+            @ApiResponse(responseCode = "403",
+                    description = "Sin rol RESPONSABLE o el empleado pertenece a otra unidad de venta",
+                    content = @Content),
+            @ApiResponse(responseCode = "404",
+                    description = "No existe un empleado con ese id",
+                    content = @Content)
+    })
+    public ResponseEntity<EmpleadoResponseDTO> actualizarEmpleado(
+            @Parameter(description = "Id del empleado", example = "43")
+            @PathVariable("id") Integer id,
+
+            @Valid @RequestBody EmpleadoUpdateDTO request,
+
+            Authentication authentication) {
+
+        Empleado actualizado = empleadoService.actualizarEmpleado(
+                id,
+                request,
+                authentication.getName()
+        );
+
+        return ResponseEntity.ok(EmpleadoResponseDTO.from(actualizado));
+    }
+
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasRole('RESPONSABLE')")
+    @Operation(
+            summary = "Dar de baja un empleado",
+            description = "Baja lógica de un empleado perteneciente a la unidad de venta del responsable "
+                    + "autenticado: queda inactivo y su usuario deshabilitado, pero sus datos se conservan.")
+    @ApiResponses({
+            @ApiResponse(responseCode = "204",
+                    description = "Empleado dado de baja",
+                    content = @Content),
+            @ApiResponse(responseCode = "401",
+                    description = "Usuario no autenticado",
+                    content = @Content),
+            @ApiResponse(responseCode = "403",
+                    description = "Sin rol RESPONSABLE o el empleado pertenece a otra unidad de venta",
+                    content = @Content),
+            @ApiResponse(responseCode = "404",
+                    description = "No existe un empleado con ese id",
+                    content = @Content)
+    })
+    public ResponseEntity<Void> eliminarEmpleado(
+            @Parameter(description = "Id del empleado", example = "43")
+            @PathVariable("id") Integer id,
+
+            Authentication authentication) {
+
+        if (!empleadoService.deleteLogico(id, authentication.getName())) {
+            throw new NoSuchElementException("No existe un empleado con id: " + id);
+        }
+
+        return ResponseEntity.noContent().build();
     }
 
     // Arma la entidad segun el tipo elegido. Las validaciones del DTO

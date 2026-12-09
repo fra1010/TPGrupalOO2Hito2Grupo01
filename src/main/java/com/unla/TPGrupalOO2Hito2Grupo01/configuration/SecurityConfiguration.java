@@ -34,11 +34,13 @@ public class SecurityConfiguration {
 				.cors(AbstractHttpConfigurer::disable)
 				.authorizeHttpRequests(auth -> {
 					auth.requestMatchers("/",
-                            "/unidadVenta/formulariounidadventa",
-                            "/unidadVenta/crearunidadventa",
-                             "/css/*","/index", "/imgs/*", "/js/*", "/vendor/bootstrap/css/*",
-							"/vendor/jquery/*", "/vendor/bootstrap/js/*", "/api/v1/**",
+							"/unidadVenta/formulariounidadventa",
+							"/unidadVenta/crearunidadventa",
+							"/css/*", "/index", "/imgs/*", "/js/*", "/vendor/bootstrap/css/*",
+							"/vendor/jquery/*", "/vendor/bootstrap/js/*",
+							"/api/v1/**",
 							"/api/pedidos/**",
+							"/api/empleados/**",
 							"/swagger-ui/**",
 							"/swagger-ui.html",
 							"/v3/api-docs/**").permitAll();

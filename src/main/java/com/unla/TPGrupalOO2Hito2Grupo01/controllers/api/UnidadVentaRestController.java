@@ -28,7 +28,7 @@ import jakarta.transaction.Transactional;
 import jakarta.validation.Valid;
 
 @RestController
-@RequestMapping("/api/v1/unidades-venta")
+@RequestMapping("/api/unidades-venta")
 @Tag(name = "Unidades de venta",
         description = "Alta de unidades de venta (food truck o puesto desarmable) junto con su responsable")
 public class UnidadVentaRestController {

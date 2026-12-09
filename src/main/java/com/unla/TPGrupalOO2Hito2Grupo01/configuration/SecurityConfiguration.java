@@ -43,6 +43,8 @@ public class SecurityConfiguration {
 							"/api/empleados/**",
                             "/api/responsable/**",
                             "/api/festivales/**",
+                            "/api/unidades-venta/**",
+                            "/api/auth/**",
 							"/swagger-ui/**",
 							"/swagger-ui.html",
 							"/v3/api-docs/**").permitAll();

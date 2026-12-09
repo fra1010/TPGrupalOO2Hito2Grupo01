@@ -38,7 +38,7 @@ import jakarta.validation.Valid;
  * No reemplaza ni modifica /loginprocess ni /logout de la web.
  */
 @RestController
-@RequestMapping("/api/v1/auth")
+@RequestMapping("/api/auth")
 @Tag(name = "Autenticación", description = "Iniciar y cerrar sesión desde la API")
 public class AuthRestController {
     private final AuthenticationManager authenticationManager;

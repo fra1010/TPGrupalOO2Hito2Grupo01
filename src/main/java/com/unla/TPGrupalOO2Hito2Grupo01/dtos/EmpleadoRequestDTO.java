@@ -21,13 +21,8 @@ import lombok.Setter;
 @Getter
 @Setter
 @NoArgsConstructor
-@Schema(description = "Datos para dar de alta un empleado en una unidad de venta")
+@Schema(description = "Datos para dar de alta un empleado en la unidad de venta del responsable autenticado")
 public class EmpleadoRequestDTO {
-
-    @NotNull(message = "La unidad de venta es obligatoria")
-    @Positive(message = "El id de la unidad de venta debe ser positivo")
-    @Schema(description = "Id de la unidad de venta a la que se asigna", example = "1")
-    private Integer idUnidadVenta;
 
     @NotBlank(message = "El nombre es obligatorio")
     @Schema(example = "Rocío")

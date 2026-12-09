@@ -1,8 +1,8 @@
-
 package com.unla.TPGrupalOO2Hito2Grupo01.controllers.api;
 
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -16,7 +16,7 @@ import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 
-@RestControllerAdvice(basePackages = "com.unla.TPGrupalOO2Hito2Grupo01.controllers.api")
+@RestControllerAdvice(assignableTypes = EmpleadoRestController.class)
 public class ApiExceptionHandler {
 
     @ExceptionHandler(AccessDeniedException.class)
@@ -34,11 +34,28 @@ public class ApiExceptionHandler {
             ));
         }
 
+        String descripcion = (ex.getMessage() != null
+                && !ex.getMessage().isBlank()
+                && !"Access Denied".equalsIgnoreCase(ex.getMessage()))
+                ? ex.getMessage()
+                : "Su usuario no tiene permisos suficientes.";
+
         return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of(
                 "estado", 403,
                 "error", "Acceso denegado",
-                "descripcion", "Su usuario no tiene permisos suficientes."
+                "descripcion", descripcion
         ));
+    }
+
+    @ExceptionHandler(NoSuchElementException.class)
+    public ResponseEntity<Map<String, Object>> handleNoEncontrado(
+            NoSuchElementException ex) {
+
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(Map.of(
+                        "status", HttpStatus.NOT_FOUND.value(),
+                        "errores", List.of(ex.getMessage())
+                ));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)
